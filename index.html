@@ -6,15 +6,10 @@
   <title>ย้อนเวลาเอาชีวิตรอด : ก่อนวันสิ้นโลก</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Sarabun', sans-serif; }
-    .fade-in { animation: fadeIn 0.3s ease-in-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950">
 
-  <!-- Main Container -->
   <main class="w-full max-w-2xl mx-auto p-4 sm:p-6 flex-grow flex flex-col justify-center">
 
     <!-- START SCREEN -->
@@ -27,7 +22,7 @@
         <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">10 วันก่อนวันสิ้นโลก</span>
       </h1>
       <p class="text-slate-400 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
-        คุณตายในวันสิ้นโลก... แต่ลืมตาตื่นขึ้นมาอีกครั้งก่อนหายนะจะเกิด 10 วัน พร้อมความทรงจำจากชาติก่อน จงระดมทุน ตุนเสบียง และสร้างบังเกอร์ แต่ระวังไว้... <span class="text-rose-400 font-semibold">ยิ่งคุณโกงอนาคตมากเท่าไหร่ ไทม์ไลน์จะยิ่งเพี้ยน!</span>
+        คุณตายในวันสิ้นโลก... แต่ลืมตาตื่นขึ้นมาอีกครั้งก่อนหายนะจะเกิด 10 วัน จงใช้ความทรงจำจากชาติก่อนระดมทุน ตุนเสบียง และสร้างบังเกอร์ แต่ระวังไว้... <span class="text-rose-400 font-semibold">ยิ่งโกงอนาคตมาก ไทม์ไลน์จะยิ่งเพี้ยน!</span>
       </p>
       <div class="pt-4">
         <button onclick="startGame()" class="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-emerald-500/20 transition transform active:scale-95 text-lg">
@@ -39,13 +34,13 @@
     <!-- GAME SCREEN -->
     <section id="screen-game" class="hidden space-y-4 fade-in">
 
-      <!-- Top Header: Phase & Day -->
+      <!-- Top Header -->
       <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
         <div>
-          <span id="phase-badge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
-            ช่วงเตรียมการ
+          <span id="phase-badge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            บทนำ
           </span>
-          <h2 id="day-title" class="text-lg font-bold text-white mt-1">วันที่ 1 / 10 (อีก 10 วันโลกแตก)</h2>
+          <h2 id="day-title" class="text-lg font-bold text-white mt-1">ความทรงจำจากชาติก่อน</h2>
         </div>
         <div class="text-right">
           <div class="text-xs text-slate-400">ความเพี้ยนไทม์ไลน์</div>
@@ -66,19 +61,19 @@
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
           <div class="text-[11px] text-slate-400">💰 เงินสด</div>
-          <div id="stat-money" class="font-bold text-emerald-400 text-sm sm:text-base">100,000</div>
+          <div id="stat-money" class="font-bold text-emerald-400 text-sm sm:text-base">0</div>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
           <div class="text-[11px] text-slate-400">🥫 เสบียง</div>
-          <div id="stat-food" class="font-bold text-amber-400 text-sm sm:text-base">10</div>
+          <div id="stat-food" class="font-bold text-amber-400 text-sm sm:text-base">0</div>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
           <div class="text-[11px] text-slate-400">🛡️ บังเกอร์</div>
-          <div id="stat-bunker" class="font-bold text-cyan-400 text-sm sm:text-base">10</div>
+          <div id="stat-bunker" class="font-bold text-cyan-400 text-sm sm:text-base">0</div>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
           <div class="text-[11px] text-slate-400">⚡ พลังงาน/ยา</div>
-          <div id="stat-tech" class="font-bold text-purple-400 text-sm sm:text-base">10</div>
+          <div id="stat-tech" class="font-bold text-purple-400 text-sm sm:text-base">0</div>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 col-span-2 sm:col-span-1">
           <div class="text-[11px] text-slate-400">❤️ สุขภาพจิต</div>
@@ -92,10 +87,10 @@
       <!-- Event Card -->
       <div id="event-card" class="bg-slate-900 border border-slate-700/80 rounded-2xl p-5 shadow-xl space-y-4">
         <div class="flex items-center justify-between">
-          <span id="event-type" class="text-xs font-semibold uppercase tracking-wider text-cyan-400">เหตุการณ์ประจำวัน</span>
+          <span id="event-type" class="text-xs font-semibold uppercase tracking-wider text-cyan-400">เหตุการณ์</span>
         </div>
         <h3 id="event-title" class="text-xl font-bold text-white leading-snug">...</h3>
-        <p id="event-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed">...</p>
+        <p id="event-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed whitespace-pre-line">...</p>
 
         <!-- Choices -->
         <div id="choices-container" class="space-y-2.5 pt-2"></div>
@@ -104,7 +99,7 @@
       <!-- Action Log -->
       <div class="bg-slate-900/50 border border-slate-800/80 rounded-xl p-3">
         <div class="text-xs font-semibold text-slate-400 mb-1.5">บันทึกเหตุการณ์ล่าสุด</div>
-        <div id="log-container" class="text-xs text-slate-300 space-y-1 max-h-24 overflow-y-auto"></div>
+        <div id="log-container" class="text-xs text-slate-300 space-y-1 max-h-24 overflow-y-auto custom-scroll"></div>
       </div>
 
     </section>
@@ -133,455 +128,11 @@
 
   </main>
 
-  <!-- Footer Credit -->
   <footer class="text-center py-4 px-4 text-[11px] text-slate-500 border-t border-slate-900">
     ออกแบบ และพัฒนาโดย นายสุทธิชัย&nbsp;&nbsp;ชมชื่น นักวิชาการคอมพิวเตอร์ชำนาญการ กลุ่มนโยบายและแผน สำนักงานศึกษาธิการจังหวัดอุดรธานี
   </footer>
 
-  <script>
-    // ==========================================
-    // 1. ข้อมูลภัยพิบัติ (สุ่มทุกรอบที่เริ่มเกม)
-    // ==========================================
-    const DISASTERS = [
-      {
-        id: 'freeze',
-        name: '❄️ ยุคน้ำแข็งฉับพลัน',
-        hint: 'อุณหภูมิจะดิ่งลงถึง -50°C ในคืนเดียว! ชาติก่อนคนส่วนใหญ่หนาวตายเพราะขาด "พลังงาน/ฮีตเตอร์" และ "เสบียง"',
-        priority: 'tech'
-      },
-      {
-        id: 'zombie',
-        name: '🧟 เชื้อไวรัสคลั่ง',
-        hint: 'ไวรัสจะระบาดหนักจนสังคมล่มสลาย! ชาติก่อนบังเกอร์ที่อ่อนแอถูกบุกแตกหมด ต้องเน้น "บังเกอร์/อาวุธ" และ "เสบียง"',
-        priority: 'bunker'
-      },
-      {
-        id: 'solar',
-        name: '☀️ พายุสุริยะเผาโลก',
-        hint: 'คลื่นความร้อนและรังสีจะทำลายระบบไฟฟ้าทั่วโลก! ต้องรีบเสริมเกราะ "บังเกอร์" และตุน "พลังงาน/ยา" ให้พร้อม',
-        priority: 'bunker'
-      }
-    ];
-
-    // ==========================================
-    // 2. เหตุการณ์ช่วงเตรียมการ (Preparation Phase)
-    // ==========================================
-    const PREP_EVENTS = [
-      {
-        title: 'ความทรงจำเรื่องหุ้นปั่น',
-        desc: 'คุณจำได้ว่าพรุ่งนี้หุ้นบริษัทพลังงานเล็ก ๆ แห่งหนึ่งจะพุ่ง 3 เท่าก่อนร่วงยับ คุณจะเอาเงินไปลงไหม?',
-        choices: [
-          {
-            text: 'เทหมดหน้าตัก 50,000 บาท! (รวยทางลัด)',
-            reqMoney: 50000,
-            effect: (s) => { s.money += 100000; s.divergence += 20; return 'กำไรเน้น ๆ +100,000 บาท แต่ ก.ล.ต. เริ่มจับตามอง (ไทม์ไลน์เพี้ยน +20%)'; }
-          },
-          {
-            text: 'ลงขำ ๆ 20,000 บาท พอได้ค่าขนม',
-            reqMoney: 20000,
-            effect: (s) => { s.money += 35000; s.divergence += 8; return 'ได้กำไร +35,000 บาท แบบเนียน ๆ (ไทม์ไลน์เพี้ยน +8%)'; }
-          },
-          {
-            text: 'ไม่เสี่ยง เอาเวลาไปซื้ออาหารกระป๋องดีกว่า',
-            reqMoney: 15000,
-            effect: (s) => { s.money -= 15000; s.food += 25; return 'ตุนอาหารกระป๋องและน้ำดื่มเต็มโกดัง (+25 เสบียง)'; }
-          }
-        ]
-      },
-      {
-        title: 'แหล่งเงินทุนสายมืด',
-        desc: 'เงินที่มีอาจไม่พอสร้างบังเกอร์ระดับเทพ คุณมีเบอร์ "เสี่ยหมี" นายทุนเงินกู้นอกระบบที่ชาติก่อนตายตั้งแต่วันแรกของวันสิ้นโลก',
-        choices: [
-          {
-            text: 'กู้มาเลย 150,000 บาท! เดี๋ยวโลกแตกก็ไม่ต้องคืน',
-            effect: (s) => { s.money += 150000; s.divergence += 25; s.tags.add('หนี้ท่วม'); return 'ได้เงินสด 150,000 บาท! แต่ลูกน้องเสี่ยหมีจำหน้าคุณได้แม่น (ไทม์ไลน์เพี้ยน +25%)'; }
-          },
-          {
-            text: 'ขายรถกับของสะสมแทน ได้เงินสะอาด',
-            effect: (s) => { s.money += 60000; s.sanity -= 5; return 'ได้เงิน 60,000 บาท แต่แอบเสียดายของรัก (-5% สุขภาพจิต)'; }
-          },
-          {
-            text: 'ไม่เอาทั้งคู่ เก็บตัวเงียบ ๆ ดีกว่า',
-            effect: (s) => { s.sanity += 5; return 'อยู่อย่างสงบ ไม่สร้างศัตรู (+5% สุขภาพจิต)'; }
-          }
-        ]
-      },
-      {
-        title: 'อัปเกรดที่หลบภัย (บังเกอร์)',
-        desc: 'ช่างรับเหมาพร้อมลงมือปรับปรุงห้องใต้ดินบ้านคุณแล้ว จะจัดสเปกไหนดี?',
-        choices: [
-          {
-            text: 'จัดเต็มประตูเหล็กกล้า + ระบบกรองอากาศ (-80,000 บาท)',
-            reqMoney: 80000,
-            effect: (s) => { s.money -= 80000; s.bunker += 40; s.divergence += 10; s.tags.add('บังเกอร์เหล็ก'); return 'บังเกอร์แกร่งระดับหลบระเบิดได้ (+40 บังเกอร์)'; }
-          },
-          {
-            text: 'เสริมเหล็กดัดกับฉนวนกันความร้อนแบบประหยัด (-30,000 บาท)',
-            reqMoney: 30000,
-            effect: (s) => { s.money -= 30000; s.bunker += 18; return 'อัปเกรดพอคุ้มกันภัยได้ (+18 บังเกอร์)'; }
-          },
-          {
-            text: 'ทำเอง DIY ประหยัดงบ (-5,000 บาท)',
-            reqMoney: 5000,
-            effect: (s) => { s.money -= 5000; s.bunker += 8; s.sanity -= 5; return 'เหนื่อยหน่อยแต่ประหยัด (+8 บังเกอร์, -5% สุขภาพจิต)'; }
-          }
-        ]
-      },
-      {
-        title: 'โกดังค้าส่งลดล้างสต็อก',
-        desc: 'ห้างค้าส่งใกล้บ้านจัดโปรโมชันใหญ่ คุณจะกวาดอะไรกลับบังเกอร์?',
-        choices: [
-          {
-            text: 'เหมาข้าวสาร บะหมี่ น้ำดื่ม ยกลัง (-50,000 บาท)',
-            reqMoney: 50000,
-            effect: (s) => { s.money -= 50000; s.food += 55; s.divergence += 12; return 'รถกระบะแทบยุบ! ได้เสบียงมหาศาล (+55 เสบียง)'; }
-          },
-          {
-            text: 'ซื้อชุดโซลาร์เซลล์ แบตเตอรี่ และยาสามัญ (-50,000 บาท)',
-            reqMoney: 50000,
-            effect: (s) => { s.money -= 50000; s.tech += 45; s.tags.add('โซลาร์เซลล์'); return 'ระบบไฟสำรองและยาพร้อมรบ (+45 พลังงาน/ยา)'; }
-          },
-          {
-            text: 'ซื้อแบ่งครึ่ง ๆ อย่างละนิด (-25,000 บาท)',
-            reqMoney: 25000,
-            effect: (s) => { s.money -= 25000; s.food += 18; s.tech += 15; return 'ได้ทั้งของกินและของใช้ (+18 เสบียง, +15 พลังงาน/ยา)'; }
-          }
-        ]
-      },
-      {
-        title: 'เจอ "หมอป่าน" เพื่อนเก่า',
-        desc: 'คุณบังเอิญเจอหมอป่าน เพื่อนสมัยเรียนที่ชาติก่อนเสียชีวิตเพราะอุบัติเหตุรถชนวันนี้ คุณจะเตือนเธอไหม?',
-        choices: [
-          {
-            text: 'ช่วยชีวิตเธอไว้ แล้วชวนมาอยู่บังเกอร์ด้วยกัน',
-            effect: (s) => { s.divergence += 20; s.tech += 20; s.food -= 5; s.tags.add('มีหมอในทีม'); return 'คุณเปลี่ยนชะตาชีวิตเธอได้! หมอป่านตอบตกลง (+20 ยา, ไทม์ไลน์เพี้ยน +20%)'; }
-          },
-          {
-            text: 'แค่แกล้งทำของตกดึงเวลาให้เธอรอด แล้วเดินจากไป',
-            effect: (s) => { s.divergence += 10; s.sanity += 10; return 'เธอรอดชีวิตอย่างปลอดภัย คุณรู้สึกสบายใจขึ้น (+10% สุขภาพจิต)'; }
-          },
-          {
-            text: 'ปล่อยไปตามชะตากรรม ไม่อยากให้ไทม์ไลน์เพี้ยน',
-            effect: (s) => { s.sanity -= 15; return 'คุณเดินผ่านไปเงียบ ๆ แต่รู้สึกผิดในใจ (-15% สุขภาพจิต)'; }
-          }
-        ]
-      },
-      {
-        title: 'ตลาดมืดอุปกรณ์ป้องกันตัว',
-        desc: 'มีคนรู้จักแอบกระซิบว่ามีอาวุธและเครื่องปั่นไฟเกรดทหารหลุดมาขาย',
-        choices: [
-          {
-            text: 'จัดอาวุธป้องกันตัวครบชุด (-40,000 บาท)',
-            reqMoney: 40000,
-            effect: (s) => { s.money -= 40000; s.bunker += 25; s.tags.add('มีอาวุธ'); s.divergence += 10; return 'อุ่นใจขึ้นเยอะถ้ามีคนบุก (+25 บังเกอร์)'; }
-          },
-          {
-            text: 'เหมาเครื่องปั่นไฟและน้ำมันสำรอง (-40,000 บาท)',
-            reqMoney: 40000,
-            effect: (s) => { s.money -= 40000; s.tech += 35; return 'ไฟฟ้าไม่ดับแน่นอน (+35 พลังงาน/ยา)'; }
-          },
-          {
-            text: 'ไม่ยุ่งดีกว่า กลัวโดนตำรวจล่อซื้อ',
-            effect: (s) => { s.sanity += 5; return 'ปลอดภัยไว้ก่อน (+5% สุขภาพจิต)'; }
-          }
-        ]
-      }
-    ];
-
-    // ==========================================
-    // 3. เหตุการณ์นอกบท (Anomaly Events - เกิดเมื่อ Divergence สูง!)
-    // ==========================================
-    const ANOMALY_EVENTS = [
-      {
-        title: '⚠️ [ไทม์ไลน์เพี้ยน] แก๊งทวงหนี้บุกบ้าน!',
-        desc: 'เพราะคุณทำตัวสะดุดตาเกินไป ลูกน้องเสี่ยหมีเลยสงสัยว่าคุณจะหนีหนี้ พวกมันมายืนกดกริ่งหน้าบ้านพร้อมไม้หน้าสาม!',
-        choices: [
-          {
-            text: 'ยอมจ่ายดอกเบี้ยปิดปากไปก่อน (-40,000 บาท)',
-            reqMoney: 40000,
-            effect: (s) => { s.money -= 40000; return 'พวกมันยอมกลับไปแต่โดยดี เสียเงินไปฟรี ๆ 40,000 บาท'; }
-          },
-          {
-            text: 'ล็อกประตูบังเกอร์เงียบ ๆ ไม่เปิดรับ',
-            effect: (s) => { s.bunker -= 10; s.sanity -= 15; return 'พวกมันทุบประตูพังไปบางส่วนก่อนกลับ (-10 บังเกอร์, -15% สุขภาพจิต)'; }
-          }
-        ]
-      },
-      {
-        title: '⚠️ [ไทม์ไลน์เพี้ยน] ข่าวลือวันสิ้นโลกรั่วไหล!',
-        desc: 'การที่คุณกว้านซื้อของล็อตใหญ่ทำให้คนในพื้นที่เริ่มแตกตื่น แห่กันไปเหมาของจนราคาพุ่งและของขาดตลาด!',
-        choices: [
-          {
-            text: 'ยอมซื้อเสบียงราคาแพงลิ่ว (-40,000 บาท)',
-            reqMoney: 40000,
-            effect: (s) => { s.money -= 40000; s.food += 15; return 'ได้ของมานิดเดียวแต่ก็ดีกว่าไม่มี (+15 เสบียง)'; }
-          },
-          {
-            text: 'พอแล้ว กลับไปเช็กความเรียบร้อยที่บังเกอร์',
-            effect: (s) => { s.sanity -= 10; return 'ความโกลาหลข้างนอกทำให้คุณเครียด (-10% สุขภาพจิต)'; }
-          }
-        ]
-      },
-      {
-        title: '⚠️ [ไทม์ไลน์เพี้ยน] วันสิ้นโลกมาเร็วกว่ากำหนด!',
-        desc: 'ท้องฟ้าเปลี่ยนสีอย่างผิดปกติ! ผลจาก Butterfly Effect ทำให้หายนะมาถึงเร็วกว่าความทรงจำในชาติก่อน 2 วัน!',
-        choices: [
-          {
-            text: 'รีบวิ่งเข้าบังเกอร์และปิดผนึกเดี๋ยวนี้!',
-            effect: (s) => { s.day = Math.min(s.day + 2, 10); s.sanity -= 10; return 'เวลาเตรียมตัวหายไป 2 วันทันที! (-10% สุขภาพจิต)'; }
-          }
-        ]
-      }
-    ];
-
-    // ==========================================
-    // 4. เหตุการณ์ช่วงวันสิ้นโลก (Apocalypse Survival)
-    // ==========================================
-    const SURVIVAL_EVENTS = [
-      {
-        title: 'เสียงเคาะประตูบังเกอร์กลางดึก',
-        desc: 'เพื่อนบ้านที่เคยหัวเราะเยาะตอนคุณสร้างบังเกอร์ กำลังร้องไห้ขออาหารและขอเข้ามาหลบภัยด้วย',
-        choices: [
-          {
-            text: 'แบ่งอาหารให้ทางช่องส่งของ แต่ไม่ให้เข้า (-10 เสบียง)',
-            effect: (s) => { s.food -= 10; s.sanity += 10; return 'คุณช่วยเท่าที่ช่วยได้ รู้สึกผิดน้อยลง (-10 เสบียง, +10% สุขภาพจิต)'; }
-          },
-          {
-            text: 'ใจแข็ง ปิดไฟทำเป็นไม่มีคนอยู่',
-            effect: (s) => { s.sanity -= 15; return 'เสียงร้องค่อย ๆ เงียบหายไป... (-15% สุขภาพจิต)'; }
-          },
-          {
-            text: 'ยิงปืนขู่ให้รีบออกไป (ต้องมี Tag: มีอาวุธ)',
-            reqTag: 'มีอาวุธ',
-            effect: (s) => { s.sanity -= 5; return 'พวกเขารีบวิ่งหนีไปทันที บังเกอร์ปลอดภัย (-5% สุขภาพจิต)'; }
-          }
-        ]
-      },
-      {
-        title: 'หายนะถล่มหนักระลอกใหญ่!',
-        desc: 'สภาพอากาศและภัยพิบัติภายนอกรุนแรงถึงขีดสุด ระบบของบังเกอร์กำลังถูกทดสอบอย่างหนัก!',
-        choices: [
-          {
-            text: 'เดินเครื่องระบบป้องกันและพลังงานเต็มกำลัง',
-            effect: (s) => {
-              if (s.disaster.priority === 'tech') {
-                s.tech -= 15;
-                return s.tech >= 0 ? 'ฮีตเตอร์และระบบไฟเอาอยู่! (-15 พลังงาน/ยา)' : 'พลังงานไม่พอ! คุณหนาวสั่นเกือบแข็งตาย (-25% สุขภาพจิต)';
-              } else {
-                s.bunker -= 15;
-                return s.bunker >= 0 ? 'ผนังบังเกอร์รับแรงปะทะไว้ได้! (-15 บังเกอร์)' : 'บังเกอร์ร้าวหนัก! (-25% สุขภาพจิต)';
-              }
-            }
-          },
-          {
-            text: 'ประหยัดพลังงาน ยอมทนลำบากเอา',
-            effect: (s) => { s.sanity -= 20; s.bunker -= 5; return 'คืนนี้ยาวนานเหมือนชั่วนิรันดร์ (-20% สุขภาพจิต, -5 บังเกอร์)'; }
-          }
-        ]
-      },
-      {
-        title: 'อาการป่วยในที่ปิด',
-        desc: 'อากาศที่อับชื้นและความเครียดสะสมทำให้คุณเริ่มมีไข้สูงและปวดหัวรุนแรง',
-        choices: [
-          {
-            text: 'ให้หมอป่านช่วยรักษา (ต้องมี Tag: มีหมอในทีม)',
-            reqTag: 'มีหมอในทีม',
-            effect: (s) => { s.sanity += 15; return 'โชคดีที่ช่วยเธอไว้! หมอป่านจัดยาให้จนหายดี (+15% สุขภาพจิต)'; }
-          },
-          {
-            text: 'ใช้ยาและชุดปฐมพยาบาลที่ตุนไว้ (-10 พลังงาน/ยา)',
-            effect: (s) => { s.tech -= 10; return 'อาการดีขึ้นหลังกินยาและพักผ่อน (-10 พลังงาน/ยา)'; }
-          },
-          {
-            text: 'นอนซมปล่อยให้หายเอง',
-            effect: (s) => { s.sanity -= 20; s.food -= 5; return 'ทรมานสุด ๆ แต่ก็ผ่านมาได้ (-20% สุขภาพจิต, -5 เสบียง)'; }
-          }
-        ]
-      },
-      {
-        title: 'กลุ่มโจรปล้นสะดม',
-        desc: 'กลุ่มคนติดอาวุธกำลังงัดแงะประตูทางเข้าบังเกอร์ของคุณ พวกมันรู้ว่าข้างในมีเสบียง!',
-        choices: [
-          {
-            text: 'ล็อกประตูเหล็กกล้าแล้วรอให้พวกมันถอดใจ (ต้องมี Tag: บังเกอร์เหล็ก)',
-            reqTag: 'บังเกอร์เหล็ก',
-            effect: (s) => { s.bunker -= 5; return 'พวกมันงัดไม่เข้าจนต้องยอมแพ้ไปเอง (-5 บังเกอร์)'; }
-          },
-          {
-            text: 'ยิงสวนขับไล่พวกมัน (ต้องมี Tag: มีอาวุธ)',
-            reqTag: 'มีอาวุธ',
-            effect: (s) => { s.bunker -= 5; s.sanity -= 5; return 'พวกมันตกใจหนีกระเจิง! (-5 บังเกอร์, -5% สุขภาพจิต)'; }
-          },
-          {
-            text: 'โยนเสบียงออกไปล่อให้พวกมันยอมถอย (-20 เสบียง)',
-            effect: (s) => { s.food -= 20; s.bunker -= 10; return 'เสียเสบียงไปเยอะแต่รอดชีวิตมาได้ (-20 เสบียง, -10 บังเกอร์)'; }
-          }
-        ]
-      }
-    ];
-
-    // ==========================================
-    // 5. Game Engine State
-    // ==========================================
-    let state = {};
-
-    function startGame() {
-      const disaster = DISASTERS[Math.floor(Math.random() * DISASTERS.length)];
-      state = {
-        phase: 'prep', // 'prep' | 'survival'
-        day: 1,
-        maxPrepDays: 10,
-        maxSurvivalDays: 10,
-        money: 100000,
-        food: 10,
-        bunker: 10,
-        tech: 10,
-        sanity: 100,
-        divergence: 0,
-        disaster: disaster,
-        tags: new Set(),
-        logs: ['คุณสะดุ้งตื่นขึ้นมาบนเตียง... เหลือเวลาอีก 10 วันก่อนวันสิ้นโลก!']
-      };
-
-      document.getElementById('screen-start').classList.add('hidden');
-      document.getElementById('screen-end').classList.add('hidden');
-      document.getElementById('screen-game').classList.remove('hidden');
-
-      updateUI();
-      loadNextEvent();
-    }
-
-    function updateUI() {
-      // Phase & Day
-      const badge = document.getElementById('phase-badge');
-      const dayTitle = document.getElementById('day-title');
-      if (state.phase === 'prep') {
-        badge.textContent = 'ช่วงเตรียมการ (Preparation)';
-        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30';
-        const left = state.maxPrepDays - state.day + 1;
-        dayTitle.textContent = `วันที่ ${state.day} / ${state.maxPrepDays} (อีก ${left} วันโลกแตก)`;
-      } else {
-        badge.textContent = `วันสิ้นโลก: ${state.disaster.name}`;
-        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30';
-        dayTitle.textContent = `เอาชีวิตรอดวันที่ ${state.day} / ${state.maxSurvivalDays}`;
-      }
-
-      // Foresight Text (ถ้า Divergence สูง ข้อความจะเริ่มเบลอ/เตือน)
-      const fText = document.getElementById('foresight-text');
-      if (state.divergence >= 50) {
-        fText.innerHTML = `<span class="text-rose-400 font-semibold">[ความทรงจำเริ่มพร่ามัวจากความเพี้ยนไทม์ไลน์!]</span> ${state.disaster.name} — ระวังเหตุการณ์นอกบท!`;
-      } else {
-        fText.textContent = `${state.disaster.name} — ${state.disaster.hint}`;
-      }
-
-      // Stats
-      document.getElementById('stat-money').textContent = state.phase === 'prep' ? state.money.toLocaleString() : 'ไร้ค่า';
-      document.getElementById('stat-food').textContent = state.food;
-      document.getElementById('stat-bunker').textContent = state.bunker;
-      document.getElementById('stat-tech').textContent = state.tech;
-      document.getElementById('stat-sanity').textContent = `${state.sanity}%`;
-      document.getElementById('stat-divergence').textContent = `${state.divergence}%`;
-
-      // Tags
-      const tagsEl = document.getElementById('tags-container');
-      tagsEl.innerHTML = '';
-      state.tags.forEach(tag => {
-        const span = document.createElement('span');
-        span.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-cyan-300';
-        span.textContent = `#${tag}`;
-        tagsEl.appendChild(span);
-      });
-
-      // Logs
-      const logEl = document.getElementById('log-container');
-      logEl.innerHTML = state.logs.slice(0, 6).map(l => `<div class="border-l-2 border-slate-700 pl-2">${l}</div>`).join('');
-    }
-
-    function loadNextEvent() {
-      let ev;
-      let isAnomaly = false;
-
-      if (state.phase === 'prep') {
-        // โอกาสเกิด Anomaly ตามค่า Divergence %
-        if (state.divergence > 0 && Math.random() * 100 < state.divergence) {
-          ev = ANOMALY_EVENTS[Math.floor(Math.random() * ANOMALY_EVENTS.length)];
-          isAnomaly = true;
-        } else {
-          ev = PREP_EVENTS[Math.floor(Math.random() * PREP_EVENTS.length)];
-        }
-      } else {
-        ev = SURVIVAL_EVENTS[Math.floor(Math.random() * SURVIVAL_EVENTS.length)];
-      }
-
-      const typeEl = document.getElementById('event-type');
-      typeEl.textContent = isAnomaly ? '🚨 เหตุการณ์นอกบท (ANOMALY)' : (state.phase === 'prep' ? 'เหตุการณ์ช่วงเตรียมการ' : 'บททดสอบเอาชีวิตรอด');
-      typeEl.className = isAnomaly ? 'text-xs font-bold uppercase tracking-wider text-rose-400' : 'text-xs font-semibold uppercase tracking-wider text-cyan-400';
-
-      document.getElementById('event-title').textContent = ev.title;
-      document.getElementById('event-desc').textContent = ev.desc;
-
-      const choicesEl = document.getElementById('choices-container');
-      choicesEl.innerHTML = '';
-
-      ev.choices.forEach(choice => {
-        const btn = document.createElement('button');
-        const lackMoney = choice.reqMoney && state.money < choice.reqMoney;
-        const lackTag = choice.reqTag && !state.tags.has(choice.reqTag);
-        const disabled = lackMoney || lackTag;
-
-        btn.disabled = disabled;
-        btn.className = disabled
-          ? 'w-full text-left p-3.5 rounded-xl border border-slate-800 bg-slate-950/40 text-slate-600 cursor-not-allowed text-sm'
-          : 'w-full text-left p-3.5 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 hover:border-emerald-500/60 text-slate-100 transition text-sm sm:text-base active:scale-[0.99]';
-
-        btn.innerHTML = choice.text + (lackMoney ? ' <span class="text-xs text-rose-500">(เงินไม่พอ)</span>' : '') + (lackTag ? ' <span class="text-xs text-rose-500">(ขาดเงื่อนไข)</span>' : '');
-        btn.onclick = () => handleChoice(choice);
-        choicesEl.appendChild(btn);
-      });
-    }
-
-    function handleChoice(choice) {
-      const resultMsg = choice.effect(state);
-      state.logs.unshift(`[${state.phase === 'prep' ? 'เตรียมการ' : 'สิ้นโลก'} วันที่ ${state.day}] ${resultMsg}`);
-
-      // หักทรัพยากรรายวันในช่วงวันสิ้นโลก
-      if (state.phase === 'survival') {
-        state.food -= 5;
-        state.tech -= 3;
-        if (state.food < 0) state.sanity -= 20;
-      }
-
-      // เช็กเงื่อนไขตาย
-      if (state.sanity <= 0) return endGame(false, 'สติแตกและยอมแพ้ต่อความสิ้นหวังในบังเกอร์');
-      if (state.phase === 'survival' && state.food <= -10) return endGame(false, 'เสบียงหมดเกลี้ยง คุณอดอาหารตายอย่างโดดเดี่ยว');
-      if (state.phase === 'survival' && state.bunker <= 0) return endGame(false, 'บังเกอร์พังทลาย ไม่สามารถต้านทานหายนะได้อีกต่อไป');
-
-      // เดินวันถัดไป
-      state.day++;
-      if (state.phase === 'prep' && state.day > state.maxPrepDays) {
-        state.phase = 'survival';
-        state.day = 1;
-        state.logs.unshift(`🚨 วันสิ้นโลก (${state.disaster.name}) เริ่มต้นขึ้นแล้ว! เงินสดกลายเป็นเศษกระดาษ`);
-      } else if (state.phase === 'survival' && state.day > state.maxSurvivalDays) {
-        return endGame(true, 'คุณผ่านพ้นช่วงที่เลวร้ายที่สุดของวันสิ้นโลกมาได้ และกลายเป็นหนึ่งในผู้รอดชีวิตระดับตำนาน!');
-      }
-
-      updateUI();
-      loadNextEvent();
-    }
-
-    function endGame(isWin, reason) {
-      document.getElementById('screen-game').classList.add('hidden');
-      document.getElementById('screen-end').classList.remove('hidden');
-
-      document.getElementById('end-icon').textContent = isWin ? '🏆' : '💀';
-      document.getElementById('end-title').textContent = isWin ? 'คุณรอดชีวิต!' : 'คุณไม่รอด...';
-      document.getElementById('end-title').className = isWin ? 'text-2xl sm:text-3xl font-bold text-emerald-400' : 'text-2xl sm:text-3xl font-bold text-rose-400';
-      document.getElementById('end-desc').textContent = reason;
-      document.getElementById('end-disaster').textContent = state.disaster.name;
-      document.getElementById('end-days').textContent = isWin ? 'ครบ 10 วัน (รอดสมบูรณ์)' : `${state.phase === 'prep' ? 'ช่วงเตรียมการ' : 'วันสิ้นโลก'} วันที่ ${state.day}`;
-      document.getElementById('end-div').textContent = `${state.divergence}%`;
-    }
-  </script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
 </body>
 </html>
