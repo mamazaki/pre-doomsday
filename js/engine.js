@@ -31,6 +31,7 @@ function startGame() {
 }
 
 function updateUI() {
+  if (!state.phase) return;
   const badge = document.getElementById('phase-badge');
   const dayTitle = document.getElementById('day-title');
 
@@ -56,7 +57,6 @@ function updateUI() {
     fText.textContent = `${state.disaster.name} — ${state.disaster.hint}`;
   }
 
-  // อัปเดตครบทั้ง 7 ช่อง
   document.getElementById('stat-money').textContent = state.phase === 'survival' ? 'ไร้ค่า' : state.money.toLocaleString();
   document.getElementById('stat-food').textContent = state.food;
   document.getElementById('stat-bunker').textContent = state.bunker;
@@ -107,6 +107,11 @@ function loadNextEvent() {
     ev = pickRandomEvent(SURVIVAL_EVENTS);
   }
 
+  renderEvent(ev, isAnomaly);
+}
+
+// แยกออกมาเพื่อให้ Debug Mode เรียกอีเวนต์ที่ต้องการได้ทันที
+function renderEvent(ev, isAnomaly = false) {
   const typeEl = document.getElementById('event-type');
   if (state.phase === 'prologue') {
     typeEl.textContent = '📖 บทนำก่อนเริ่มนับถอยหลัง';
@@ -152,7 +157,6 @@ function loadNextEvent() {
     choicesEl.appendChild(btn);
   });
 
-  // Safety Net: ป้องกัน Softlock 100%
   if (enabledCount === 0) {
     const fallbackBtn = document.createElement('button');
     fallbackBtn.className = 'w-full text-left p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition text-sm sm:text-base';
@@ -208,7 +212,6 @@ function handleChoice(choice) {
     return;
   }
 
-  // หักทรัพยากรรายวันในช่วงวันสิ้นโลก
   if (state.phase === 'survival') {
     state.food -= 5;
     state.power -= 3;
@@ -216,7 +219,6 @@ function handleChoice(choice) {
     if (state.power < 0) state.sanity -= 10;
   }
 
-  // เช็กเงื่อนไขตาย
   if (state.sanity <= 0) return endGame(false, 'สติแตกและยอมแพ้ต่อความสิ้นหวังในบังเกอร์');
   if (state.phase === 'survival' && state.food <= -10) return endGame(false, 'เสบียงหมดเกลี้ยง คุณอดอาหารตายอย่างโดดเดี่ยว');
   if (state.phase === 'survival' && state.bunker <= 0) return endGame(false, 'บังเกอร์พังทลาย ไม่สามารถต้านทานหายนะได้อีกต่อไป');
@@ -245,4 +247,161 @@ function endGame(isWin, reason) {
   document.getElementById('end-disaster').textContent = state.disaster.name;
   document.getElementById('end-days').textContent = isWin ? 'ครบ 10 วัน (รอดสมบูรณ์)' : `${state.phase === 'prep' ? 'ช่วงเตรียมการ' : 'วันสิ้นโลก'} วันที่ ${state.day}`;
   document.getElementById('end-div').textContent = `${state.divergence}%`;
+}
+
+// ==========================================
+// 6. HIDDEN DEBUG / CHEAT MODE
+// วิธีเปิด: แตะ/คลิกที่ Footer (@mamazaki) รัว ๆ 5 ครั้ง หรือกด Ctrl+Shift+D
+// ==========================================
+(function initDebugMode() {
+  let clickCount = 0;
+  let clickTimer = null;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const footer = document.querySelector('footer');
+    if (footer) {
+      footer.style.cursor = 'pointer';
+      footer.addEventListener('click', () => {
+        clickCount++;
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => { clickCount = 0; }, 1500);
+        if (clickCount >= 5) {
+          clickCount = 0;
+          openDebugModal();
+        }
+      });
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      openDebugModal();
+    }
+  });
+})();
+
+function openDebugModal() {
+  if (!state.phase) {
+    alert('กด "เริ่มเกม" ก่อนเปิด Debug Mode นะคะ!');
+    return;
+  }
+
+  let modal = document.getElementById('debug-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'debug-modal';
+    modal.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+    document.body.appendChild(modal);
+  }
+
+  // รวมรายการอีเวนต์ทั้งหมดสำหรับ Dropdown
+  const allEvents = [
+    ...PREP_EVENTS.map((e, i) => ({ label: `[เตรียมการ] ${e.title}`, pool: 'prep', index: i })),
+    ...ANOMALY_EVENTS.map((e, i) => ({ label: `[นอกบท] ${e.title}`, pool: 'anomaly', index: i })),
+    ...SURVIVAL_EVENTS.map((e, i) => ({ label: `[วันสิ้นโลก] ${e.title}`, pool: 'survival', index: i }))
+  ];
+
+  const eventOptions = allEvents.map((e, idx) => `<option value="${idx}">${e.label}</option>`).join('');
+  const quickTags = ['พลัง:มิติเก็บของ', 'พลัง:เนตรพยากรณ์', 'พลัง:ระบบร้านค้า', 'มีหมอโอมในทีม', 'มีหมอในทีม', 'มีปืน', 'บังเกอร์เหล็ก'];
+
+  modal.innerHTML = `
+    <div class="bg-slate-900 border border-emerald-500/50 rounded-2xl p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4 text-sm text-slate-200 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+        <h3 class="font-bold text-emerald-400 text-base">🛠️ DEV DEBUG / CHEAT MODE</h3>
+        <button onclick="document.getElementById('debug-modal').remove()" class="text-slate-400 hover:text-white px-2">✕ ปิด</button>
+      </div>
+
+      <!-- แก้ไขทรัพยากร -->
+      <div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">1. แก้ไขทรัพยากร & สถานะ</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <label class="text-xs">เงินสด <input id="dbg-money" type="number" value="${state.money}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-emerald-400"></label>
+          <label class="text-xs">เสบียง <input id="dbg-food" type="number" value="${state.food}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-400"></label>
+          <label class="text-xs">บังเกอร์ <input id="dbg-bunker" type="number" value="${state.bunker}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-cyan-400"></label>
+          <label class="text-xs">อาวุธ <input id="dbg-weapon" type="number" value="${state.weapon}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-orange-400"></label>
+          <label class="text-xs">พลังงาน <input id="dbg-power" type="number" value="${state.power}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-yellow-400"></label>
+          <label class="text-xs">ยา <input id="dbg-med" type="number" value="${state.med}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-teal-400"></label>
+          <label class="text-xs">สุขภาพจิต <input id="dbg-sanity" type="number" value="${state.sanity}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-rose-400"></label>
+          <label class="text-xs">เพี้ยน (%) <input id="dbg-div" type="number" value="${state.divergence}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-rose-400"></label>
+        </div>
+        <button onclick="applyDebugStats()" class="mt-2 w-full py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg">บันทึกค่าสถานะ</button>
+      </div>
+
+      <!-- สลับพลัง & Tags -->
+      <div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">2. เปิด/ปิด พลังระบบ & Tags (คลิกเพื่อสลับ)</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${quickTags.map(t => {
+            const active = state.tags.has(t);
+            return `<button onclick="toggleDebugTag('${t}')" class="px-2.5 py-1 rounded-full text-xs border ${active ? 'bg-purple-600 border-purple-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-400'}">${active ? '✓ ' : '+ '}${t}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- บังคับเรียกอีเวนต์ -->
+      <div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">3. บังคับเรียกอีเวนต์ (Force Spawn)</div>
+        <div class="flex gap-2">
+          <select id="dbg-event-select" class="flex-grow bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+            ${eventOptions}
+          </select>
+          <button onclick="forceDebugEvent()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold rounded-lg text-xs shrink-0">เรียกทันที</button>
+        </div>
+      </div>
+
+      <!-- วาร์ปเฟส -->
+      <div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">4. วาร์ปช่วงเวลา</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="warpDebugPhase('prep')" class="py-1.5 bg-amber-600/80 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold">ข้ามไป ช่วงเตรียมการ (วันที่ 1)</button>
+          <button onclick="warpDebugPhase('survival')" class="py-1.5 bg-rose-600/80 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold">ข้ามไป วันสิ้นโลก (วันที่ 1)</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  window._debugEventsList = allEvents;
+}
+
+function applyDebugStats() {
+  state.money = parseInt(document.getElementById('dbg-money').value) || 0;
+  state.food = parseInt(document.getElementById('dbg-food').value) || 0;
+  state.bunker = parseInt(document.getElementById('dbg-bunker').value) || 0;
+  state.weapon = parseInt(document.getElementById('dbg-weapon').value) || 0;
+  state.power = parseInt(document.getElementById('dbg-power').value) || 0;
+  state.med = parseInt(document.getElementById('dbg-med').value) || 0;
+  state.sanity = parseInt(document.getElementById('dbg-sanity').value) || 0;
+  state.divergence = parseInt(document.getElementById('dbg-div').value) || 0;
+  state.logs.unshift('🛠️ [DEBUG] ปรับแก้ค่าทรัพยากรเรียบร้อย');
+  updateUI();
+  document.getElementById('debug-modal').remove();
+}
+
+function toggleDebugTag(tag) {
+  if (state.tags.has(tag)) state.tags.delete(tag);
+  else state.tags.add(tag);
+  updateUI();
+  openDebugModal(); // รีเฟรชปุ่มใน Modal
+}
+
+function forceDebugEvent() {
+  const idx = document.getElementById('dbg-event-select').value;
+  const item = window._debugEventsList[idx];
+  let ev, isAnomaly = false;
+  if (item.pool === 'prep') ev = PREP_EVENTS[item.index];
+  else if (item.pool === 'anomaly') { ev = ANOMALY_EVENTS[item.index]; isAnomaly = true; }
+  else ev = SURVIVAL_EVENTS[item.index];
+
+  document.getElementById('debug-modal').remove();
+  renderEvent(ev, isAnomaly);
+}
+
+function warpDebugPhase(targetPhase) {
+  state.phase = targetPhase;
+  state.day = 1;
+  state.logs.unshift(`🛠️ [DEBUG] วาร์ปข้ามไปยังเฟส: ${targetPhase}`);
+  updateUI();
+  loadNextEvent();
+  document.getElementById('debug-modal').remove();
 }
