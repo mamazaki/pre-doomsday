@@ -22,7 +22,7 @@
         <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">10 วันก่อนวันสิ้นโลก</span>
       </h1>
       <p class="text-slate-400 text-sm sm:text-base max-w-md mx-auto leading-relaxed">
-        คุณตายในวันสิ้นโลก... แต่ลืมตาตื่นขึ้นมาอีกครั้งก่อนหายนะจะเกิด 10 วัน จงใช้ความทรงจำจากชาติก่อนระดมทุน ตุนเสบียง และสร้างบังเกอร์ แต่ระวังไว้... <span class="text-rose-400 font-semibold">ยิ่งโกงอนาคตมาก ไทม์ไลน์จะยิ่งเพี้ยน!</span>
+        คุณตายในวันสิ้นโลก... แต่ลืมตาตื่นขึ้นมาอีกครั้งก่อนหายนะจะเกิด 10 วัน พร้อมความทรงจำจากชาติก่อนและพลังพิเศษที่ตื่นขึ้น จงระดมทุน ตุนเสบียง และสร้างบังเกอร์ แต่ระวังไว้... <span class="text-rose-400 font-semibold">ยิ่งโกงอนาคตมาก ไทม์ไลน์จะยิ่งเพี้ยน!</span>
       </p>
       <div class="pt-4">
         <button onclick="startGame()" class="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-emerald-500/20 transition transform active:scale-95 text-lg">
@@ -57,9 +57,9 @@
         </div>
       </div>
 
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+      <!-- Stats Grid (แยกครบ 7 ช่อง) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 col-span-2 sm:col-span-1">
           <div class="text-[11px] text-slate-400">💰 เงินสด</div>
           <div id="stat-money" class="font-bold text-emerald-400 text-sm sm:text-base">0</div>
         </div>
@@ -72,16 +72,24 @@
           <div id="stat-bunker" class="font-bold text-cyan-400 text-sm sm:text-base">0</div>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
-          <div class="text-[11px] text-slate-400">⚡ พลังงาน/ยา</div>
-          <div id="stat-tech" class="font-bold text-purple-400 text-sm sm:text-base">0</div>
+          <div class="text-[11px] text-slate-400">🔫 อาวุธ</div>
+          <div id="stat-weapon" class="font-bold text-orange-400 text-sm sm:text-base">0</div>
         </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 col-span-2 sm:col-span-1">
-          <div class="text-[11px] text-slate-400">❤️ สุขภาพจิต</div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+          <div class="text-[11px] text-slate-400">⚡ พลังงาน</div>
+          <div id="stat-power" class="font-bold text-yellow-400 text-sm sm:text-base">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+          <div class="text-[11px] text-slate-400">💊 ยา</div>
+          <div id="stat-med" class="font-bold text-teal-400 text-sm sm:text-base">0</div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-2 col-span-2">
+          <div class="text-[11px] text-slate-400">❤️ สุขภาพจิต (Sanity)</div>
           <div id="stat-sanity" class="font-bold text-rose-400 text-sm sm:text-base">100%</div>
         </div>
       </div>
 
-      <!-- Active Tags -->
+      <!-- Active Tags & Superpower -->
       <div id="tags-container" class="flex flex-wrap gap-1.5 min-h-[24px]"></div>
 
       <!-- Event Card -->
