@@ -18,8 +18,9 @@ function startGame() {
     divergence: 0,
     disaster: disaster,
     tags: new Set(),
+    trust: {}, // { 'พี่จั่น': 100, 'หมอโอม': 100, ... }
     seenEvents: new Set(),
-    eventQueue: [], // [{ id, triggerDay, phase }]
+    eventQueue: [],
     lastEventTitle: '',
     logs: ['คุณสะดุ้งตื่นขึ้นมาจากความตาย...']
   };
@@ -30,6 +31,17 @@ function startGame() {
 
   updateUI();
   loadNextEvent();
+}
+
+// ตรวจสอบและกำหนดค่าความเชื่อใจเริ่มต้นเมื่อตัวละครเข้าทีม
+function syncCharacterTrustByTag(tag) {
+  if (typeof CHARACTER_CONFIG === 'undefined') return;
+  Object.keys(CHARACTER_CONFIG).forEach(charName => {
+    const cfg = CHARACTER_CONFIG[charName];
+    if (cfg.tag === tag && state.trust[charName] === undefined) {
+      state.trust[charName] = cfg.initialTrust;
+    }
+  });
 }
 
 function updateUI() {
@@ -68,6 +80,34 @@ function updateUI() {
   document.getElementById('stat-sanity').textContent = `${state.sanity}%`;
   document.getElementById('stat-divergence').textContent = `${state.divergence}%`;
 
+  // อัปเดตแถบความเชื่อใจของตัวละครในทีม
+  const trustSection = document.getElementById('trust-section');
+  const trustContainer = document.getElementById('trust-container');
+  if (trustSection && trustContainer) {
+    const activeChars = Object.keys(state.trust);
+    if (activeChars.length > 0) {
+      trustSection.classList.remove('hidden');
+      trustContainer.innerHTML = activeChars.map(name => {
+        const val = state.trust[name];
+        const icon = (typeof CHARACTER_CONFIG !== 'undefined' && CHARACTER_CONFIG[name]) ? CHARACTER_CONFIG[name].icon : '👤';
+        const barColor = val >= 70 ? 'bg-emerald-400' : (val >= 40 ? 'bg-amber-400' : 'bg-rose-500');
+        return `
+          <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-200">${icon} ${name}</span>
+              <span class="font-bold ${val >= 70 ? 'text-emerald-400' : (val >= 40 ? 'text-amber-400' : 'text-rose-400')}">${val}%</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+              <div class="${barColor} h-1.5 rounded-full transition-all duration-300" style="width: ${val}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      trustSection.classList.add('hidden');
+    }
+  }
+
   const tagsEl = document.getElementById('tags-container');
   tagsEl.innerHTML = '';
   state.tags.forEach(tag => {
@@ -85,7 +125,6 @@ function updateUI() {
 }
 
 function pickRandomEvent(pool) {
-  // กรองอีเวนต์ที่เงื่อนไข Tag ผ่าน และยังไม่เคยเกิด (กรณี once: true)
   const eligible = pool.filter(e => {
     if (e.once && state.seenEvents.has(e.title)) return false;
     if (e.reqTag && !state.tags.has(e.reqTag)) return false;
@@ -117,13 +156,12 @@ function popQueuedEvent() {
 
 function loadNextEvent() {
   let ev;
-  let eventMode = 'normal'; // 'prologue' | 'normal' | 'anomaly' | 'chain'
+  let eventMode = 'normal';
 
   if (state.phase === 'prologue') {
     ev = PROLOGUE_STEPS[state.prologueIndex];
     eventMode = 'prologue';
   } else {
-    // 1. เช็กคิวเหตุการณ์ต่อเนื่อง (Event Chain) ก่อนเสมอ
     const chained = popQueuedEvent();
     if (chained) {
       ev = chained;
@@ -143,7 +181,6 @@ function loadNextEvent() {
   renderEvent(ev, eventMode);
 }
 
-// แยกออกมาเพื่อให้ Debug Mode เรียกอีเวนต์ที่ต้องการได้ทันที
 function renderEvent(ev, eventMode = 'normal') {
   const typeEl = document.getElementById('event-type');
   if (eventMode === 'prologue' || state.phase === 'prologue') {
@@ -193,7 +230,6 @@ function renderEvent(ev, eventMode = 'normal') {
     choicesEl.appendChild(btn);
   });
 
-  // Safety Net: ป้องกัน Softlock 100%
   if (enabledCount === 0) {
     const fallbackBtn = document.createElement('button');
     fallbackBtn.className = 'w-full text-left p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition text-sm sm:text-base';
@@ -218,11 +254,33 @@ function applyEffects(effects) {
   if (effects.med) state.med += effects.med;
   if (effects.sanity) state.sanity = Math.min(100, state.sanity + effects.sanity);
   if (effects.divergence) state.divergence = Math.max(0, Math.min(100, state.divergence + effects.divergence));
-  if (effects.addTag) state.tags.add(effects.addTag);
-  if (effects.addTag2) state.tags.add(effects.addTag2);
+  if (effects.addTag) {
+    state.tags.add(effects.addTag);
+    syncCharacterTrustByTag(effects.addTag);
+  }
+  if (effects.addTag2) {
+    state.tags.add(effects.addTag2);
+    syncCharacterTrustByTag(effects.addTag2);
+  }
   if (effects.skipDays) state.day = Math.min(state.day + effects.skipDays, state.maxPrepDays);
 
-  // จองคิวเหตุการณ์ต่อเนื่อง (Event Chain)
+  // ปรับค่าความเชื่อใจของตัวละคร (เฉพาะตัวละครที่อยู่ในทีมแล้ว)
+  if (effects.trust) {
+    Object.keys(effects.trust).forEach(charName => {
+      if (state.trust[charName] !== undefined) {
+        state.trust[charName] = Math.max(0, Math.min(100, state.trust[charName] + effects.trust[charName]));
+        if (state.trust[charName] <= 0) {
+          // ถ้าความเชื่อใจเหลือ 0% ตัวละครจะขอแยกทางออกจากทีม
+          if (typeof CHARACTER_CONFIG !== 'undefined' && CHARACTER_CONFIG[charName]) {
+            state.tags.delete(CHARACTER_CONFIG[charName].tag);
+          }
+          delete state.trust[charName];
+          extraMsg += ` (💔 ${charName} หมดความเชื่อใจและขอแยกทางออกจากบังเกอร์!)`;
+        }
+      }
+    });
+  }
+
   if (effects.queueEvent) {
     const q = effects.queueEvent;
     const targetPhase = q.phase || state.phase;
@@ -239,7 +297,7 @@ function applyEffects(effects) {
     state[p] -= 15;
     if (state[p] < 0) {
       state.sanity -= 25;
-      extraMsg = ` (ทรัพยากรรับมือไม่พอ! -25% สุขภาพจิต)`;
+      extraMsg += ` (ทรัพยากรรับมือไม่พอ! -25% สุขภาพจิต)`;
     }
   }
   return extraMsg;
@@ -363,6 +421,14 @@ function openDebugModal() {
     'ช่างDIY', 'มีปืน', 'บังเกอร์เหล็ก', 'มีหมาเฝ้ายาม'
   ];
 
+  const trustInputs = Object.keys(state.trust).length > 0
+    ? Object.keys(state.trust).map(name => `
+        <label class="text-xs">${name} (%)
+          <input data-trust-char="${name}" type="number" min="0" max="100" value="${state.trust[name]}" class="dbg-trust-input w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-emerald-300">
+        </label>
+      `).join('')
+    : '<div class="text-xs text-slate-500 col-span-2">ยังไม่มีตัวละครในทีม (กดเปิด Tag ตัวละครด้านล่างก่อน)</div>';
+
   modal.innerHTML = `
     <div class="bg-slate-900 border border-emerald-500/50 rounded-2xl p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4 text-sm text-slate-200 shadow-2xl">
       <div class="flex justify-between items-center border-b border-slate-800 pb-2">
@@ -382,11 +448,16 @@ function openDebugModal() {
           <label class="text-xs">สุขภาพจิต <input id="dbg-sanity" type="number" value="${state.sanity}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-rose-400"></label>
           <label class="text-xs">เพี้ยน (%) <input id="dbg-div" type="number" value="${state.divergence}" class="w-full mt-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-rose-400"></label>
         </div>
-        <button onclick="applyDebugStats()" class="mt-2 w-full py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg">บันทึกค่าสถานะ</button>
       </div>
 
       <div>
-        <div class="text-xs font-semibold text-slate-400 mb-2">2. เปิด/ปิด พลังระบบ & Tags (คลิกเพื่อสลับ)</div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">2. แก้ไขความเชื่อใจของตัวละคร</div>
+        <div class="grid grid-cols-2 gap-2">${trustInputs}</div>
+        <button onclick="applyDebugStats()" class="mt-2 w-full py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg">บันทึกค่าสถานะ & ความเชื่อใจ</button>
+      </div>
+
+      <div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">3. เปิด/ปิด พลังระบบ & Tags (คลิกเพื่อสลับ)</div>
         <div class="flex flex-wrap gap-1.5">
           ${quickTags.map(t => {
             const active = state.tags.has(t);
@@ -396,7 +467,7 @@ function openDebugModal() {
       </div>
 
       <div>
-        <div class="text-xs font-semibold text-slate-400 mb-2">3. บังคับเรียกอีเวนต์ (Force Spawn)</div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">4. บังคับเรียกอีเวนต์ (Force Spawn)</div>
         <div class="flex gap-2">
           <select id="dbg-event-select" class="flex-grow bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
             ${eventOptions}
@@ -406,7 +477,7 @@ function openDebugModal() {
       </div>
 
       <div>
-        <div class="text-xs font-semibold text-slate-400 mb-2">4. วาร์ปช่วงเวลา</div>
+        <div class="text-xs font-semibold text-slate-400 mb-2">5. วาร์ปช่วงเวลา</div>
         <div class="grid grid-cols-2 gap-2">
           <button onclick="warpDebugPhase('prep')" class="py-1.5 bg-amber-600/80 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold">ข้ามไป ช่วงเตรียมการ (วันที่ 1)</button>
           <button onclick="warpDebugPhase('survival')" class="py-1.5 bg-rose-600/80 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold">ข้ามไป วันสิ้นโลก (วันที่ 1)</button>
@@ -427,14 +498,30 @@ function applyDebugStats() {
   state.med = parseInt(document.getElementById('dbg-med').value) || 0;
   state.sanity = parseInt(document.getElementById('dbg-sanity').value) || 0;
   state.divergence = parseInt(document.getElementById('dbg-div').value) || 0;
-  state.logs.unshift('🛠️ [DEBUG] ปรับแก้ค่าทรัพยากรเรียบร้อย');
+
+  document.querySelectorAll('.dbg-trust-input').forEach(inp => {
+    const charName = inp.getAttribute('data-trust-char');
+    const val = Math.max(0, Math.min(100, parseInt(inp.value) || 0));
+    state.trust[charName] = val;
+  });
+
+  state.logs.unshift('🛠️ [DEBUG] ปรับแก้ค่าทรัพยากรและความเชื่อใจเรียบร้อย');
   updateUI();
   document.getElementById('debug-modal').remove();
 }
 
 function toggleDebugTag(tag) {
-  if (state.tags.has(tag)) state.tags.delete(tag);
-  else state.tags.add(tag);
+  if (state.tags.has(tag)) {
+    state.tags.delete(tag);
+    if (typeof CHARACTER_CONFIG !== 'undefined') {
+      Object.keys(CHARACTER_CONFIG).forEach(name => {
+        if (CHARACTER_CONFIG[name].tag === tag) delete state.trust[name];
+      });
+    }
+  } else {
+    state.tags.add(tag);
+    syncCharacterTrustByTag(tag);
+  }
   updateUI();
   openDebugModal();
 }
