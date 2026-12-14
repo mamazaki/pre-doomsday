@@ -18,6 +18,8 @@ function startGame() {
     divergence: 0,
     disaster: disaster,
     tags: new Set(),
+    seenEvents: new Set(),
+    eventQueue: [], // [{ id, triggerDay, phase }]
     lastEventTitle: '',
     logs: ['คุณสะดุ้งตื่นขึ้นมาจากความตาย...']
   };
@@ -83,40 +85,74 @@ function updateUI() {
 }
 
 function pickRandomEvent(pool) {
-  const filtered = pool.filter(e => e.title !== state.lastEventTitle);
-  const source = filtered.length > 0 ? filtered : pool;
+  // กรองอีเวนต์ที่เงื่อนไข Tag ผ่าน และยังไม่เคยเกิด (กรณี once: true)
+  const eligible = pool.filter(e => {
+    if (e.once && state.seenEvents.has(e.title)) return false;
+    if (e.reqTag && !state.tags.has(e.reqTag)) return false;
+    return true;
+  });
+
+  const noRepeat = eligible.filter(e => e.title !== state.lastEventTitle);
+  const source = noRepeat.length > 0 ? noRepeat : (eligible.length > 0 ? eligible : pool);
   const picked = source[Math.floor(Math.random() * source.length)];
   state.lastEventTitle = picked.title;
+  state.seenEvents.add(picked.title);
   return picked;
+}
+
+function popQueuedEvent() {
+  if (!state.eventQueue || state.eventQueue.length === 0) return null;
+  const idx = state.eventQueue.findIndex(item => {
+    const phaseMatch = !item.phase || item.phase === 'any' || item.phase === state.phase;
+    return phaseMatch && state.day >= item.triggerDay;
+  });
+  if (idx !== -1) {
+    const item = state.eventQueue.splice(idx, 1)[0];
+    if (typeof CHAIN_EVENTS !== 'undefined' && CHAIN_EVENTS[item.id]) {
+      return CHAIN_EVENTS[item.id];
+    }
+  }
+  return null;
 }
 
 function loadNextEvent() {
   let ev;
-  let isAnomaly = false;
+  let eventMode = 'normal'; // 'prologue' | 'normal' | 'anomaly' | 'chain'
 
   if (state.phase === 'prologue') {
     ev = PROLOGUE_STEPS[state.prologueIndex];
-  } else if (state.phase === 'prep') {
-    if (state.divergence > 0 && Math.random() * 100 < state.divergence) {
-      ev = pickRandomEvent(ANOMALY_EVENTS);
-      isAnomaly = true;
-    } else {
-      ev = pickRandomEvent(PREP_EVENTS);
-    }
+    eventMode = 'prologue';
   } else {
-    ev = pickRandomEvent(SURVIVAL_EVENTS);
+    // 1. เช็กคิวเหตุการณ์ต่อเนื่อง (Event Chain) ก่อนเสมอ
+    const chained = popQueuedEvent();
+    if (chained) {
+      ev = chained;
+      eventMode = 'chain';
+    } else if (state.phase === 'prep') {
+      if (state.divergence > 0 && Math.random() * 100 < state.divergence) {
+        ev = pickRandomEvent(ANOMALY_EVENTS);
+        eventMode = 'anomaly';
+      } else {
+        ev = pickRandomEvent(PREP_EVENTS);
+      }
+    } else {
+      ev = pickRandomEvent(SURVIVAL_EVENTS);
+    }
   }
 
-  renderEvent(ev, isAnomaly);
+  renderEvent(ev, eventMode);
 }
 
 // แยกออกมาเพื่อให้ Debug Mode เรียกอีเวนต์ที่ต้องการได้ทันที
-function renderEvent(ev, isAnomaly = false) {
+function renderEvent(ev, eventMode = 'normal') {
   const typeEl = document.getElementById('event-type');
-  if (state.phase === 'prologue') {
+  if (eventMode === 'prologue' || state.phase === 'prologue') {
     typeEl.textContent = '📖 บทนำก่อนเริ่มนับถอยหลัง';
     typeEl.className = 'text-xs font-bold uppercase tracking-wider text-indigo-400';
-  } else if (isAnomaly) {
+  } else if (eventMode === 'chain') {
+    typeEl.textContent = '⛓️ เหตุการณ์ต่อเนื่อง (EVENT CHAIN)';
+    typeEl.className = 'text-xs font-bold uppercase tracking-wider text-amber-400';
+  } else if (eventMode === 'anomaly') {
     typeEl.textContent = '🚨 เหตุการณ์นอกบท (ANOMALY)';
     typeEl.className = 'text-xs font-bold uppercase tracking-wider text-rose-400';
   } else {
@@ -157,6 +193,7 @@ function renderEvent(ev, isAnomaly = false) {
     choicesEl.appendChild(btn);
   });
 
+  // Safety Net: ป้องกัน Softlock 100%
   if (enabledCount === 0) {
     const fallbackBtn = document.createElement('button');
     fallbackBtn.className = 'w-full text-left p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition text-sm sm:text-base';
@@ -182,7 +219,20 @@ function applyEffects(effects) {
   if (effects.sanity) state.sanity = Math.min(100, state.sanity + effects.sanity);
   if (effects.divergence) state.divergence = Math.max(0, Math.min(100, state.divergence + effects.divergence));
   if (effects.addTag) state.tags.add(effects.addTag);
+  if (effects.addTag2) state.tags.add(effects.addTag2);
   if (effects.skipDays) state.day = Math.min(state.day + effects.skipDays, state.maxPrepDays);
+
+  // จองคิวเหตุการณ์ต่อเนื่อง (Event Chain)
+  if (effects.queueEvent) {
+    const q = effects.queueEvent;
+    const targetPhase = q.phase || state.phase;
+    const baseDay = (targetPhase !== state.phase) ? 1 : state.day;
+    state.eventQueue.push({
+      id: q.id,
+      phase: targetPhase,
+      triggerDay: baseDay + (q.delay || 1)
+    });
+  }
 
   if (effects.checkDisasterPriority) {
     const p = state.disaster.priority;
@@ -250,7 +300,7 @@ function endGame(isWin, reason) {
 }
 
 // ==========================================
-// 6. HIDDEN DEBUG / CHEAT MODE
+// 7. HIDDEN DEBUG / CHEAT MODE
 // วิธีเปิด: แตะ/คลิกที่ Footer (@mamazaki) รัว ๆ 5 ครั้ง หรือกด Ctrl+Shift+D
 // ==========================================
 (function initDebugMode() {
@@ -295,15 +345,23 @@ function openDebugModal() {
     document.body.appendChild(modal);
   }
 
-  // รวมรายการอีเวนต์ทั้งหมดสำหรับ Dropdown
+  const chainEntries = (typeof CHAIN_EVENTS !== 'undefined')
+    ? Object.keys(CHAIN_EVENTS).map(key => ({ label: `[ต่อเนื่อง] ${CHAIN_EVENTS[key].title}`, pool: 'chain', key: key }))
+    : [];
+
   const allEvents = [
     ...PREP_EVENTS.map((e, i) => ({ label: `[เตรียมการ] ${e.title}`, pool: 'prep', index: i })),
+    ...chainEntries,
     ...ANOMALY_EVENTS.map((e, i) => ({ label: `[นอกบท] ${e.title}`, pool: 'anomaly', index: i })),
     ...SURVIVAL_EVENTS.map((e, i) => ({ label: `[วันสิ้นโลก] ${e.title}`, pool: 'survival', index: i }))
   ];
 
   const eventOptions = allEvents.map((e, idx) => `<option value="${idx}">${e.label}</option>`).join('');
-  const quickTags = ['พลัง:มิติเก็บของ', 'พลัง:เนตรพยากรณ์', 'พลัง:ระบบร้านค้า', 'มีหมอโอมในทีม', 'มีหมอในทีม', 'มีปืน', 'บังเกอร์เหล็ก'];
+  const quickTags = [
+    'พลัง:มิติเก็บของ', 'พลัง:เนตรพยากรณ์', 'พลัง:ระบบร้านค้า',
+    'มีหมอโอมในทีม', 'มีพี่จั่นในทีม', 'มีหมอในทีม',
+    'ช่างDIY', 'มีปืน', 'บังเกอร์เหล็ก', 'มีหมาเฝ้ายาม'
+  ];
 
   modal.innerHTML = `
     <div class="bg-slate-900 border border-emerald-500/50 rounded-2xl p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4 text-sm text-slate-200 shadow-2xl">
@@ -312,7 +370,6 @@ function openDebugModal() {
         <button onclick="document.getElementById('debug-modal').remove()" class="text-slate-400 hover:text-white px-2">✕ ปิด</button>
       </div>
 
-      <!-- แก้ไขทรัพยากร -->
       <div>
         <div class="text-xs font-semibold text-slate-400 mb-2">1. แก้ไขทรัพยากร & สถานะ</div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -328,7 +385,6 @@ function openDebugModal() {
         <button onclick="applyDebugStats()" class="mt-2 w-full py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg">บันทึกค่าสถานะ</button>
       </div>
 
-      <!-- สลับพลัง & Tags -->
       <div>
         <div class="text-xs font-semibold text-slate-400 mb-2">2. เปิด/ปิด พลังระบบ & Tags (คลิกเพื่อสลับ)</div>
         <div class="flex flex-wrap gap-1.5">
@@ -339,7 +395,6 @@ function openDebugModal() {
         </div>
       </div>
 
-      <!-- บังคับเรียกอีเวนต์ -->
       <div>
         <div class="text-xs font-semibold text-slate-400 mb-2">3. บังคับเรียกอีเวนต์ (Force Spawn)</div>
         <div class="flex gap-2">
@@ -350,7 +405,6 @@ function openDebugModal() {
         </div>
       </div>
 
-      <!-- วาร์ปเฟส -->
       <div>
         <div class="text-xs font-semibold text-slate-400 mb-2">4. วาร์ปช่วงเวลา</div>
         <div class="grid grid-cols-2 gap-2">
@@ -382,19 +436,20 @@ function toggleDebugTag(tag) {
   if (state.tags.has(tag)) state.tags.delete(tag);
   else state.tags.add(tag);
   updateUI();
-  openDebugModal(); // รีเฟรชปุ่มใน Modal
+  openDebugModal();
 }
 
 function forceDebugEvent() {
   const idx = document.getElementById('dbg-event-select').value;
   const item = window._debugEventsList[idx];
-  let ev, isAnomaly = false;
+  let ev, mode = 'normal';
   if (item.pool === 'prep') ev = PREP_EVENTS[item.index];
-  else if (item.pool === 'anomaly') { ev = ANOMALY_EVENTS[item.index]; isAnomaly = true; }
+  else if (item.pool === 'chain') { ev = CHAIN_EVENTS[item.key]; mode = 'chain'; }
+  else if (item.pool === 'anomaly') { ev = ANOMALY_EVENTS[item.index]; mode = 'anomaly'; }
   else ev = SURVIVAL_EVENTS[item.index];
 
   document.getElementById('debug-modal').remove();
-  renderEvent(ev, isAnomaly);
+  renderEvent(ev, mode);
 }
 
 function warpDebugPhase(targetPhase) {
