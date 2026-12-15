@@ -336,13 +336,15 @@ function applyEffects(effects) {
 
   if (effects.queueEvent) {
     const q = effects.queueEvent;
-    const targetPhase = q.phase || state.phase;
-    const baseDay = (targetPhase !== state.phase) ? 1 : state.day;
-    state.eventQueue.push({
-      id: q.id,
-      phase: targetPhase,
-      triggerDay: baseDay + (q.delay || 1)
-    });
+    if (!q.chance || Math.random() < q.chance) {
+      const targetPhase = q.phase || state.phase;
+      const baseDay = (targetPhase !== state.phase) ? 1 : state.day;
+      state.eventQueue.push({
+        id: q.id,
+        phase: targetPhase,
+        triggerDay: baseDay + (q.delay || 1)
+      });
+    }
   }
 
   if (effects.checkDisasterPriority) {
