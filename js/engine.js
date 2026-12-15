@@ -1,13 +1,51 @@
 let state = {};
+let selectedDuration = 10;
+let selectedDisasterId = (typeof DISASTERS !== 'undefined' && DISASTERS.length > 0) ? DISASTERS[0].id : 'freeze';
+
+function initDisasterSelector() {
+  const container = document.getElementById('disaster-selector');
+  if (!container || typeof DISASTERS === 'undefined') return;
+  container.innerHTML = DISASTERS.map(d => {
+    const active = d.id === selectedDisasterId;
+    return `<button type="button" onclick="selectDisaster('${d.id}')" data-disaster="${d.id}" class="disaster-btn py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition text-left ${active ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-500/50'}">${d.name}</button>`;
+  }).join('');
+}
+
+function selectDisaster(id) {
+  selectedDisasterId = id;
+  document.querySelectorAll('.disaster-btn').forEach(btn => {
+    const active = btn.getAttribute('data-disaster') === id;
+    btn.className = `disaster-btn py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition text-left ${active ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-500/50'}`;
+  });
+}
+
+window.addEventListener('DOMContentLoaded', initDisasterSelector);
+
+function selectDuration(days) {
+  selectedDuration = days;
+  const labelEl = document.getElementById('start-days-label');
+  const descEl = document.getElementById('start-days-desc');
+  if (labelEl) labelEl.textContent = days;
+  if (descEl) descEl.textContent = days;
+
+  document.querySelectorAll('.duration-btn').forEach(btn => {
+    const btnDays = parseInt(btn.getAttribute('data-days'), 10);
+    if (btnDays === days) {
+      btn.className = 'duration-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-bold border border-emerald-500 bg-emerald-500/20 text-emerald-300 transition';
+    } else {
+      btn.className = 'duration-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold border border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-500/50 transition';
+    }
+  });
+}
 
 function startGame() {
-  const disaster = DISASTERS[Math.floor(Math.random() * DISASTERS.length)];
+  const disaster = DISASTERS.find(d => d.id === selectedDisasterId) || DISASTERS[0];
   state = {
     phase: 'prologue', // 'prologue' | 'prep' | 'survival'
     prologueIndex: 0,
     day: 1,
-    maxPrepDays: 10,
-    maxSurvivalDays: 10,
+    maxPrepDays: selectedDuration,
+    maxSurvivalDays: selectedDuration,
     money: 0,
     food: 0,
     bunker: 0,
@@ -65,7 +103,9 @@ function updateUI() {
   }
 
   const fText = document.getElementById('foresight-text');
-  if (state.divergence >= 50) {
+  if (state.tags.has('ผู้กลับชาติมาเกิดต่างโลก')) {
+    fText.innerHTML = `<span class="text-cyan-300 font-semibold">[ภูมิปัญญาต่างโลก]</span> คุณไม่มีความทรงจำเรื่องอนาคตของโลกนี้ แต่มีองค์ความรู้เหนือกว่ายุคปัจจุบัน (ไทม์ไลน์จะไม่บิดเบี้ยว)`;
+  } else if (state.divergence >= 50) {
     fText.innerHTML = `<span class="text-rose-400 font-semibold">[ความทรงจำเริ่มพร่ามัวจากความเพี้ยนไทม์ไลน์!]</span> ${state.disaster.name} — ระวังเหตุการณ์นอกบท!`;
   } else {
     fText.textContent = `${state.disaster.name} — ${state.disaster.hint}`;
@@ -128,6 +168,7 @@ function pickRandomEvent(pool) {
   const eligible = pool.filter(e => {
     if (e.once && state.seenEvents.has(e.title)) return false;
     if (e.reqTag && !state.tags.has(e.reqTag)) return false;
+    if (e.minDivergence && state.divergence < e.minDivergence) return false;
     return true;
   });
 
@@ -197,8 +238,9 @@ function renderEvent(ev, eventMode = 'normal') {
     typeEl.className = 'text-xs font-semibold uppercase tracking-wider text-cyan-400';
   }
 
-  document.getElementById('event-title').textContent = ev.title;
-  const rawDesc = ev.descTemplate ? ev.descTemplate.replace('{pastDeath}', state.disaster.pastDeath) : ev.desc;
+  document.getElementById('event-title').textContent = ev.title.replace(/\{days\}/g, state.maxPrepDays);
+  const rawDesc = (ev.descTemplate ? ev.descTemplate.replace('{pastDeath}', state.disaster.pastDeath) : ev.desc)
+    .replace(/\{days\}/g, state.maxPrepDays);
   document.getElementById('event-desc').textContent = rawDesc;
 
   const choicesEl = document.getElementById('choices-container');
@@ -253,7 +295,6 @@ function applyEffects(effects) {
   if (effects.power) state.power += effects.power;
   if (effects.med) state.med += effects.med;
   if (effects.sanity) state.sanity = Math.min(100, state.sanity + effects.sanity);
-  if (effects.divergence) state.divergence = Math.max(0, Math.min(100, state.divergence + effects.divergence));
   if (effects.addTag) {
     state.tags.add(effects.addTag);
     syncCharacterTrustByTag(effects.addTag);
@@ -261,6 +302,11 @@ function applyEffects(effects) {
   if (effects.addTag2) {
     state.tags.add(effects.addTag2);
     syncCharacterTrustByTag(effects.addTag2);
+  }
+  if (state.tags.has('ผู้กลับชาติมาเกิดต่างโลก')) {
+    state.divergence = 0;
+  } else if (effects.divergence) {
+    state.divergence = Math.max(0, Math.min(100, state.divergence + effects.divergence));
   }
   if (effects.skipDays) state.day = Math.min(state.day + effects.skipDays, state.maxPrepDays);
 
@@ -313,7 +359,7 @@ function handleChoice(choice) {
     if (state.prologueIndex >= PROLOGUE_STEPS.length) {
       state.phase = 'prep';
       state.day = 1;
-      state.logs.unshift('⏳ นับถอยหลัง 10 วันก่อนวันสิ้นโลกเริ่มต้นขึ้นแล้ว!');
+      state.logs.unshift(`⏳ นับถอยหลัง ${state.maxPrepDays} วันก่อนวันสิ้นโลกเริ่มต้นขึ้นแล้ว!`);
     }
     updateUI();
     loadNextEvent();
@@ -353,7 +399,7 @@ function endGame(isWin, reason) {
   document.getElementById('end-title').className = isWin ? 'text-2xl sm:text-3xl font-bold text-emerald-400' : 'text-2xl sm:text-3xl font-bold text-rose-400';
   document.getElementById('end-desc').textContent = reason;
   document.getElementById('end-disaster').textContent = state.disaster.name;
-  document.getElementById('end-days').textContent = isWin ? 'ครบ 10 วัน (รอดสมบูรณ์)' : `${state.phase === 'prep' ? 'ช่วงเตรียมการ' : 'วันสิ้นโลก'} วันที่ ${state.day}`;
+  document.getElementById('end-days').textContent = isWin ? `ครบ ${state.maxSurvivalDays} วัน (รอดสมบูรณ์)` : `${state.phase === 'prep' ? 'ช่วงเตรียมการ' : 'วันสิ้นโลก'} วันที่ ${state.day}`;
   document.getElementById('end-div').textContent = `${state.divergence}%`;
 }
 
@@ -417,6 +463,8 @@ function openDebugModal() {
   const eventOptions = allEvents.map((e, idx) => `<option value="${idx}">${e.label}</option>`).join('');
   const quickTags = [
     'พลัง:มิติเก็บของ', 'พลัง:เนตรพยากรณ์', 'พลัง:ระบบร้านค้า',
+    'พลัง:กายาเหล็กกล้า', 'พลัง:พฤกษาชีวิต', 'พลัง:จิตสะกดใจ',
+    'ผู้ใช้เวทย์มนต์', 'ผู้กลับชาติมาเกิดต่างโลก',
     'มีหมอโอมในทีม', 'มีพี่จั่นในทีม', 'มีหมอในทีม',
     'ช่างDIY', 'มีปืน', 'บังเกอร์เหล็ก', 'มีหมาเฝ้ายาม'
   ];
