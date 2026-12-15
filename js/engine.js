@@ -102,12 +102,16 @@ function updateUI() {
     dayTitle.textContent = `เอาชีวิตรอดวันที่ ${state.day} / ${state.maxSurvivalDays}`;
   }
 
+  const fTitle = document.getElementById('foresight-title');
   const fText = document.getElementById('foresight-text');
   if (state.tags.has('ผู้กลับชาติมาเกิดต่างโลก')) {
-    fText.innerHTML = `<span class="text-cyan-300 font-semibold">[ภูมิปัญญาต่างโลก]</span> คุณไม่มีความทรงจำเรื่องอนาคตของโลกนี้ แต่มีองค์ความรู้เหนือกว่ายุคปัจจุบัน (ไทม์ไลน์จะไม่บิดเบี้ยว)`;
+    if (fTitle) fTitle.textContent = 'ภูมิปัญญาจากต่างโลก:';
+    fText.innerHTML = `<span class="text-cyan-300 font-semibold">[ไร้ความทรงจำอนาคต]</span> คุณไม่รู้เหตุการณ์ล่วงหน้าของโลกนี้ แต่ใช้ความรู้ระดับปรมาจารย์ต่างโลกเอาตัวรอด (ไทม์ไลน์ไม่บิดเบี้ยว 0%)`;
   } else if (state.divergence >= 50) {
+    if (fTitle) fTitle.textContent = 'บันทึกความทรงจำชาติก่อน:';
     fText.innerHTML = `<span class="text-rose-400 font-semibold">[ความทรงจำเริ่มพร่ามัวจากความเพี้ยนไทม์ไลน์!]</span> ${state.disaster.name} — ระวังเหตุการณ์นอกบท!`;
   } else {
+    if (fTitle) fTitle.textContent = 'บันทึกความทรงจำชาติก่อน:';
     fText.textContent = `${state.disaster.name} — ${state.disaster.hint}`;
   }
 
@@ -168,6 +172,7 @@ function pickRandomEvent(pool) {
   const eligible = pool.filter(e => {
     if (e.once && state.seenEvents.has(e.title)) return false;
     if (e.reqTag && !state.tags.has(e.reqTag)) return false;
+    if (e.excludeTag && state.tags.has(e.excludeTag)) return false;
     if (e.minDivergence && state.divergence < e.minDivergence) return false;
     return true;
   });
@@ -249,6 +254,8 @@ function renderEvent(ev, eventMode = 'normal') {
   let enabledCount = 0;
 
   ev.choices.forEach(choice => {
+    if (choice.excludeTag && state.tags.has(choice.excludeTag)) return;
+
     const btn = document.createElement('button');
     const lackMoney = choice.reqMoney && state.money < choice.reqMoney;
     const lackTag = choice.reqTag && !state.tags.has(choice.reqTag);
