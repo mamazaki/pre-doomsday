@@ -57,9 +57,14 @@
       <!-- Top Header -->
       <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
         <div>
-          <span id="phase-badge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-            บทนำ
-          </span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="phase-badge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              บทนำ
+            </span>
+            <span id="actions-badge" class="hidden text-xs font-bold px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              ⏳ Action: 2/2
+            </span>
+          </div>
           <h2 id="day-title" class="text-lg font-bold text-white mt-1">ความทรงจำจากชาติก่อน</h2>
         </div>
         <div class="text-right">
@@ -117,6 +122,16 @@
 
       <!-- Active Tags & Superpower -->
       <div id="tags-container" class="flex flex-wrap gap-1.5 min-h-[24px]"></div>
+
+      <!-- Location Selection Panel (บริหารเวลาในแต่ละวัน) -->
+      <div id="location-panel" class="hidden bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 shadow-xl space-y-4 fade-in">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">📍 บริหารเวลา — เลือกสถานที่ที่จะไป</span>
+          <span id="location-actions-left" class="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full">เหลือ 2/2 Action</span>
+        </div>
+        <p id="location-subtitle" class="text-slate-300 text-xs sm:text-sm">เลือกสถานที่เพื่อทำกิจกรรมและสุ่มพบเหตุการณ์ (ใช้ 1 Action ต่อ 1 สถานที่)</p>
+        <div id="locations-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
 
       <!-- Event Card -->
       <div id="event-card" class="bg-slate-900 border border-slate-700/80 rounded-2xl p-5 shadow-xl space-y-4">

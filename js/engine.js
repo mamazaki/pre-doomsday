@@ -44,6 +44,8 @@ function startGame() {
     phase: 'prologue', // 'prologue' | 'prep' | 'survival'
     prologueIndex: 0,
     day: 1,
+    actionsLeft: 2,
+    maxActions: 2,
     maxPrepDays: selectedDuration,
     maxSurvivalDays: selectedDuration,
     money: 0,
@@ -85,20 +87,30 @@ function syncCharacterTrustByTag(tag) {
 function updateUI() {
   if (!state.phase) return;
   const badge = document.getElementById('phase-badge');
+  const actionsBadge = document.getElementById('actions-badge');
   const dayTitle = document.getElementById('day-title');
 
   if (state.phase === 'prologue') {
     badge.textContent = 'บทนำ (Prologue)';
     badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+    if (actionsBadge) actionsBadge.classList.add('hidden');
     dayTitle.textContent = `ความทรงจำและจุดเริ่มต้น (${state.prologueIndex + 1}/${PROLOGUE_STEPS.length})`;
   } else if (state.phase === 'prep') {
     badge.textContent = 'ช่วงเตรียมการ (Preparation)';
     badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30';
+    if (actionsBadge) {
+      actionsBadge.classList.remove('hidden');
+      actionsBadge.textContent = `⏳ Action: ${state.actionsLeft}/${state.maxActions}`;
+    }
     const left = state.maxPrepDays - state.day + 1;
     dayTitle.textContent = `วันที่ ${state.day} / ${state.maxPrepDays} (อีก ${left} วันโลกแตก)`;
   } else {
     badge.textContent = `วันสิ้นโลก: ${state.disaster.name}`;
     badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30';
+    if (actionsBadge) {
+      actionsBadge.classList.remove('hidden');
+      actionsBadge.textContent = `⏳ Action: ${state.actionsLeft}/${state.maxActions}`;
+    }
     dayTitle.textContent = `เอาชีวิตรอดวันที่ ${state.day} / ${state.maxSurvivalDays}`;
   }
 
@@ -168,8 +180,11 @@ function updateUI() {
   logEl.innerHTML = state.logs.slice(0, 6).map(l => `<div class="border-l-2 border-slate-700 pl-2">${l}</div>`).join('');
 }
 
-function pickRandomEvent(pool) {
-  const eligible = pool.filter(e => {
+function pickRandomEvent(pool, locationId = null) {
+  const locPool = locationId ? pool.filter(e => e.location === locationId) : pool;
+  const activePool = locPool.length > 0 ? locPool : pool;
+
+  const eligible = activePool.filter(e => {
     if (e.once && state.seenEvents.has(e.title)) return false;
     if (e.reqTag && !state.tags.has(e.reqTag)) return false;
     if (e.excludeTag && state.tags.has(e.excludeTag)) return false;
@@ -178,7 +193,12 @@ function pickRandomEvent(pool) {
   });
 
   const noRepeat = eligible.filter(e => e.title !== state.lastEventTitle);
-  const source = noRepeat.length > 0 ? noRepeat : (eligible.length > 0 ? eligible : pool);
+  const fallbackPool = activePool.filter(e => {
+    if (e.reqTag && !state.tags.has(e.reqTag)) return false;
+    if (e.excludeTag && state.tags.has(e.excludeTag)) return false;
+    return true;
+  });
+  const source = noRepeat.length > 0 ? noRepeat : (eligible.length > 0 ? eligible : (fallbackPool.length > 0 ? fallbackPool : activePool));
   const picked = source[Math.floor(Math.random() * source.length)];
   state.lastEventTitle = picked.title;
   state.seenEvents.add(picked.title);
@@ -200,34 +220,78 @@ function popQueuedEvent() {
   return null;
 }
 
-function loadNextEvent() {
+function renderLocationPanel() {
+  const locPanel = document.getElementById('location-panel');
+  const eventCard = document.getElementById('event-card');
+  const locContainer = document.getElementById('locations-container');
+  const actionsLeftEl = document.getElementById('location-actions-left');
+
+  if (!locPanel || !locContainer || typeof LOCATIONS === 'undefined') return;
+
+  if (eventCard) eventCard.classList.add('hidden');
+  locPanel.classList.remove('hidden');
+
+  if (actionsLeftEl) {
+    actionsLeftEl.textContent = `เหลือ ${state.actionsLeft}/${state.maxActions} Action`;
+  }
+
+  const list = LOCATIONS[state.phase] || [];
+  locContainer.innerHTML = list.map(loc => `
+    <button type="button" onclick="visitLocation('${loc.id}')" class="w-full text-left p-3.5 rounded-xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 hover:border-emerald-500/60 transition active:scale-[0.99] space-y-1">
+      <div class="font-bold text-slate-100 text-sm sm:text-base">${loc.name}</div>
+      <div class="text-xs text-slate-400 leading-relaxed">${loc.desc}</div>
+    </button>
+  `).join('');
+}
+
+function visitLocation(locId) {
+  state.actionsLeft = Math.max(0, state.actionsLeft - 1);
+  updateUI();
+
   let ev;
   let eventMode = 'normal';
 
-  if (state.phase === 'prologue') {
-    ev = PROLOGUE_STEPS[state.prologueIndex];
-    eventMode = 'prologue';
-  } else {
-    const chained = popQueuedEvent();
-    if (chained) {
-      ev = chained;
-      eventMode = 'chain';
-    } else if (state.phase === 'prep') {
-      if (state.divergence > 0 && Math.random() * 100 < state.divergence) {
-        ev = pickRandomEvent(ANOMALY_EVENTS);
-        eventMode = 'anomaly';
-      } else {
-        ev = pickRandomEvent(PREP_EVENTS);
-      }
+  if (state.phase === 'prep') {
+    if (state.divergence > 0 && Math.random() * 100 < state.divergence) {
+      ev = pickRandomEvent(ANOMALY_EVENTS);
+      eventMode = 'anomaly';
     } else {
-      ev = pickRandomEvent(SURVIVAL_EVENTS);
+      ev = pickRandomEvent(PREP_EVENTS, locId);
     }
+  } else {
+    ev = pickRandomEvent(SURVIVAL_EVENTS, locId);
   }
 
   renderEvent(ev, eventMode);
 }
 
+function loadNextEvent() {
+  const locPanel = document.getElementById('location-panel');
+  const eventCard = document.getElementById('event-card');
+
+  if (state.phase === 'prologue') {
+    if (locPanel) locPanel.classList.add('hidden');
+    if (eventCard) eventCard.classList.remove('hidden');
+    renderEvent(PROLOGUE_STEPS[state.prologueIndex], 'prologue');
+    return;
+  }
+
+  const chained = popQueuedEvent();
+  if (chained) {
+    if (locPanel) locPanel.classList.add('hidden');
+    if (eventCard) eventCard.classList.remove('hidden');
+    renderEvent(chained, 'chain');
+    return;
+  }
+
+  renderLocationPanel();
+}
+
 function renderEvent(ev, eventMode = 'normal') {
+  const locPanel = document.getElementById('location-panel');
+  const eventCard = document.getElementById('event-card');
+  if (locPanel) locPanel.classList.add('hidden');
+  if (eventCard) eventCard.classList.remove('hidden');
   const typeEl = document.getElementById('event-type');
   if (eventMode === 'prologue' || state.phase === 'prologue') {
     typeEl.textContent = '📖 บทนำก่อนเริ่มนับถอยหลัง';
@@ -315,7 +379,10 @@ function applyEffects(effects) {
   } else if (effects.divergence) {
     state.divergence = Math.max(0, Math.min(100, state.divergence + effects.divergence));
   }
-  if (effects.skipDays) state.day = Math.min(state.day + effects.skipDays, state.maxPrepDays);
+  if (effects.skipDays) {
+    state.day = Math.min(state.day + effects.skipDays, state.maxPrepDays);
+    state.actionsLeft = 0;
+  }
 
   // ปรับค่าความเชื่อใจของตัวละคร (เฉพาะตัวละครที่อยู่ในทีมแล้ว)
   if (effects.trust) {
@@ -368,8 +435,19 @@ function handleChoice(choice) {
     if (state.prologueIndex >= PROLOGUE_STEPS.length) {
       state.phase = 'prep';
       state.day = 1;
+      state.actionsLeft = state.maxActions;
       state.logs.unshift(`⏳ นับถอยหลัง ${state.maxPrepDays} วันก่อนวันสิ้นโลกเริ่มต้นขึ้นแล้ว!`);
     }
+    updateUI();
+    loadNextEvent();
+    return;
+  }
+
+  if (state.actionsLeft > 0) {
+    if (state.sanity <= 0) return endGame(false, 'สติแตกและยอมแพ้ต่อความสิ้นหวังในบังเกอร์');
+    if (state.phase === 'survival' && state.food <= -10) return endGame(false, 'เสบียงหมดเกลี้ยง คุณอดอาหารตายอย่างโดดเดี่ยว');
+    if (state.phase === 'survival' && state.bunker <= 0) return endGame(false, 'บังเกอร์พังทลาย ไม่สามารถต้านทานหายนะได้อีกต่อไป');
+
     updateUI();
     loadNextEvent();
     return;
@@ -387,9 +465,11 @@ function handleChoice(choice) {
   if (state.phase === 'survival' && state.bunker <= 0) return endGame(false, 'บังเกอร์พังทลาย ไม่สามารถต้านทานหายนะได้อีกต่อไป');
 
   state.day++;
+  state.actionsLeft = state.maxActions;
   if (state.phase === 'prep' && state.day > state.maxPrepDays) {
     state.phase = 'survival';
     state.day = 1;
+    state.actionsLeft = state.maxActions;
     state.logs.unshift(`🚨 วันสิ้นโลก (${state.disaster.name}) เริ่มต้นขึ้นแล้ว! เงินสดกลายเป็นเศษกระดาษ`);
   } else if (state.phase === 'survival' && state.day > state.maxSurvivalDays) {
     return endGame(true, 'คุณผ่านพ้นช่วงที่เลวร้ายที่สุดของวันสิ้นโลกมาได้ และกลายเป็นหนึ่งในผู้รอดชีวิตระดับตำนาน!');
@@ -599,6 +679,7 @@ function forceDebugEvent() {
 function warpDebugPhase(targetPhase) {
   state.phase = targetPhase;
   state.day = 1;
+  state.actionsLeft = state.maxActions;
   state.logs.unshift(`🛠️ [DEBUG] วาร์ปข้ามไปยังเฟส: ${targetPhase}`);
   updateUI();
   loadNextEvent();
