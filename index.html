@@ -73,6 +73,12 @@
         </div>
       </div>
 
+      <!-- World News & Daily Forecast Bar -->
+      <div id="world-news-bar" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-xl px-3.5 py-2.5 text-xs space-y-1">
+        <div id="world-news-text" class="text-amber-200 font-medium leading-relaxed">กำลังรับสัญญาณข่าวสาร...</div>
+        <div id="daily-forecast-text" class="hidden text-[11px] text-cyan-300 font-semibold"></div>
+      </div>
+
       <!-- Foresight Banner -->
       <div id="foresight-box" class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-3 text-xs sm:text-sm text-indigo-200 flex items-start gap-2.5">
         <span class="text-lg">🧠</span>
@@ -116,17 +122,24 @@
 
       <!-- Character Trust Panel (จะแสดงเมื่อมีตัวละครเข้าร่วมทีม) -->
       <div id="trust-section" class="hidden bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2">
-        <div class="text-xs font-semibold text-slate-400">🤝 ความเชื่อใจของสมาชิกในทีม</div>
+        <div class="text-xs font-semibold text-slate-400">🤝 สมาชิกในทีม &amp; ความสามารถประจำวัน</div>
         <div id="trust-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
       </div>
 
-      <!-- Active Tags & Superpower -->
+      <!-- Active Tags, Facilities & Afflictions -->
       <div id="tags-container" class="flex flex-wrap gap-1.5 min-h-[24px]"></div>
 
-      <!-- Location Selection Panel (บริหารเวลาในแต่ละวัน) -->
-      <div id="location-panel" class="hidden bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 shadow-xl space-y-4 fade-in">
+      <!-- Location & Facility Selection Panel (บริหารเวลาในแต่ละวัน) -->
+      <div id="location-panel" class="hidden bg-slate-900 border border-emerald-500/40 rounded-2xl p-5 shadow-xl space-y-3.5 fade-in">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">📍 บริหารเวลา — เลือกสถานที่ที่จะไป</span>
+          <div class="flex items-center gap-1.5">
+            <button id="tab-btn-locations" type="button" onclick="switchLocationTab('locations')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 transition">
+              📍 ออกสำรวจสถานที่
+            </button>
+            <button id="tab-btn-facilities" type="button" onclick="switchLocationTab('facilities')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-400 hover:text-slate-200 transition">
+              🛠️ ต่อเติมโมดูลบังเกอร์
+            </button>
+          </div>
           <span id="location-actions-left" class="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-0.5 rounded-full">เหลือ 2/2 Action</span>
         </div>
         <p id="location-subtitle" class="text-slate-300 text-xs sm:text-sm">เลือกสถานที่เพื่อทำกิจกรรมและสุ่มพบเหตุการณ์ (ใช้ 1 Action ต่อ 1 สถานที่)</p>
@@ -148,15 +161,21 @@
       <!-- Action Log -->
       <div class="bg-slate-900/50 border border-slate-800/80 rounded-xl p-3">
         <div class="text-xs font-semibold text-slate-400 mb-1.5">บันทึกเหตุการณ์ล่าสุด</div>
-        <div id="log-container" class="text-xs text-slate-300 space-y-1 max-h-24 overflow-y-auto custom-scroll"></div>
+        <div id="log-container" class="text-xs text-slate-300 space-y-1 max-h-28 overflow-y-auto custom-scroll"></div>
       </div>
 
     </section>
 
     <!-- END SCREEN -->
-    <section id="screen-end" class="hidden text-center space-y-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 fade-in">
+    <section id="screen-end" class="hidden text-center space-y-4 bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 fade-in">
       <div id="end-icon" class="text-5xl">💀</div>
+      <div>
+        <span id="end-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wider bg-slate-800 text-slate-300 border border-slate-700">ENDING</span>
+      </div>
       <h2 id="end-title" class="text-2xl sm:text-3xl font-bold text-white">จบเกม</h2>
+      <div>
+        <span id="end-rank" class="inline-block px-4 py-1.5 rounded-xl text-sm sm:text-base font-extrabold border border-slate-700 bg-slate-800 text-white">RANK -</span>
+      </div>
       <p id="end-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-md mx-auto"></p>
 
       <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto text-sm bg-slate-950/60 p-4 rounded-xl border border-slate-800">
@@ -166,6 +185,8 @@
         <div id="end-days" class="text-right font-semibold text-amber-400">-</div>
         <div class="text-slate-400 text-left">ความเพี้ยนไทม์ไลน์:</div>
         <div id="end-div" class="text-right font-semibold text-rose-400">-</div>
+        <div class="text-slate-400 text-left">ทีม &amp; โมดูลบังเกอร์:</div>
+        <div id="end-team" class="text-right font-semibold text-cyan-300">-</div>
       </div>
 
       <div class="pt-2">
@@ -181,7 +202,7 @@
     @mamazaki
   </footer>
 
-  <script src="js/data.js?v=6"></script>
-  <script src="js/engine.js?v=6"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/engine.js?v=7"></script>
 </body>
 </html>
